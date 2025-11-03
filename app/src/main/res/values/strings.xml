@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Week04</string>
+    <string name="students">Students</string>
+    <string name="add_student">Add student</string>
+    <string name="student_information">Student Information</string>
+    <string name="full_name">Full Name</string>
+    <string name="birthday">Birthday</string>
+    <string name="class_name">Class</string>
+    <string name="gender">Gender</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="other">Other</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string-array name="class_list">
+        <item>19KTPM1</item>
+        <item>19KTPM2</item>
+        <item>19KTPM3</item>
+    </string-array>
+</resources>
