@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.fragment.app.Fragment
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 class StudentDetailFragment(private val student: Student? = null) : Fragment() {
@@ -44,7 +46,7 @@ class StudentDetailFragment(private val student: Student? = null) : Fragment() {
         btnSave = view.findViewById(R.id.btnSave)
         btnDelete = view.findViewById(R.id.btnDelete)
 
-        studentsFile = File(requireContext().filesDir, "students.txt")
+        studentsFile = File(requireContext().filesDir, "students.json")
 
         val classes = resources.getStringArray(R.array.class_list)
         val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, classes)
@@ -98,7 +100,7 @@ class StudentDetailFragment(private val student: Student? = null) : Fragment() {
                 return@setOnClickListener
             }
 
-            val allStudents = loadStudents()
+            val allStudents = loadStudentsFromJson()
 
             if (student == null) {
                 val newStudent = Student(name = name, birthday = birthday, className = className, gender = gender)
@@ -110,37 +112,55 @@ class StudentDetailFragment(private val student: Student? = null) : Fragment() {
                 }
             }
 
-            saveStudents(allStudents)
+            saveStudentsToJson(allStudents)
             Toast.makeText(requireContext(), "Đã lưu học sinh", Toast.LENGTH_SHORT).show()
             parentFragmentManager.popBackStack()
         }
 
         btnDelete.setOnClickListener {
             if (student == null) return@setOnClickListener
-            val allStudents = loadStudents()
+            val allStudents = loadStudentsFromJson()
             val updatedList = allStudents.filterNot { it.id == student.id }
-            saveStudents(updatedList.toMutableList())
+            saveStudentsToJson(updatedList.toMutableList())
             Toast.makeText(requireContext(), "Đã xóa học sinh", Toast.LENGTH_SHORT).show()
             parentFragmentManager.popBackStack()
         }
     }
 
-    private fun loadStudents(): MutableList<Student> {
+    private fun loadStudentsFromJson(): MutableList<Student> {
         val list = mutableListOf<Student>()
         if (!studentsFile.exists()) return list
-        studentsFile.forEachLine { line ->
-            val parts = line.split("|")
-            if (parts.size == 5) {
-                list.add(Student(parts[0], parts[1], parts[2], parts[3], parts[4]))
-            }
+
+        val jsonString = studentsFile.readText()
+        if (jsonString.isEmpty()) return list
+
+        val jsonArray = JSONArray(jsonString)
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            list.add(
+                Student(
+                    id = obj.getString("id"),
+                    name = obj.getString("name"),
+                    birthday = obj.getString("birthday"),
+                    className = obj.getString("className"),
+                    gender = obj.getString("gender")
+                )
+            )
         }
         return list
     }
 
-    private fun saveStudents(students: MutableList<Student>) {
-        studentsFile.writeText("")
-        students.forEach {
-            studentsFile.appendText("${it.id}|${it.name}|${it.birthday}|${it.className}|${it.gender}\n")
+    private fun saveStudentsToJson(students: MutableList<Student>) {
+        val jsonArray = JSONArray()
+        for (s in students) {
+            val obj = JSONObject()
+            obj.put("id", s.id)
+            obj.put("name", s.name)
+            obj.put("birthday", s.birthday)
+            obj.put("className", s.className)
+            obj.put("gender", s.gender)
+            jsonArray.put(obj)
         }
+        studentsFile.writeText(jsonArray.toString())
     }
 }

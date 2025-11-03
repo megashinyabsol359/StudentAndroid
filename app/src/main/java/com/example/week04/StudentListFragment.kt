@@ -1,21 +1,28 @@
 package com.example.week04
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
 import android.widget.ImageButton
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import org.json.JSONArray
 import java.io.File
 
 class StudentListFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var btnAdd: ImageButton
+    private lateinit var etSearch: AutoCompleteTextView
     private lateinit var adapter: StudentAdapter
     private lateinit var studentsFile: File
+    private var allStudents = mutableListOf<Student>()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -29,7 +36,8 @@ class StudentListFragment : Fragment() {
 
         recyclerView = view.findViewById(R.id.recyclerView)
         btnAdd = view.findViewById(R.id.btnAdd)
-        studentsFile = File(requireContext().filesDir, "students.txt")
+        etSearch = view.findViewById(R.id.etSearch)
+        studentsFile = File(requireContext().filesDir, "students.json")
 
         adapter = StudentAdapter(mutableListOf()) { student ->
             parentFragmentManager.beginTransaction()
@@ -49,6 +57,19 @@ class StudentListFragment : Fragment() {
         }
 
         loadStudentList()
+
+        // 🔹 Thiết lập AutoComplete gợi ý tên
+        val nameList = allStudents.map { it.name }
+        val searchAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, nameList)
+        etSearch.setAdapter(searchAdapter)
+
+        etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterStudents(s.toString())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
     }
 
     override fun onResume() {
@@ -57,15 +78,38 @@ class StudentListFragment : Fragment() {
     }
 
     private fun loadStudentList() {
-        val list = mutableListOf<Student>()
-        if (studentsFile.exists()) {
-            studentsFile.forEachLine { line ->
-                val parts = line.split("|")
-                if (parts.size == 5) {
-                    list.add(Student(parts[0], parts[1], parts[2], parts[3], parts[4]))
-                }
-            }
-        }
-        adapter.setStudents(list)
+        allStudents = readStudentsFromJson()
+        adapter.setStudents(allStudents)
     }
+
+    private fun filterStudents(query: String) {
+        val filtered = if (query.isEmpty()) allStudents
+        else allStudents.filter { it.name.contains(query, ignoreCase = true) }
+        adapter.setStudents(filtered.toMutableList())
+    }
+
+    // 🔹 Đọc dữ liệu từ JSON
+    private fun readStudentsFromJson(): MutableList<Student> {
+        val list = mutableListOf<Student>()
+        if (!studentsFile.exists()) return list
+
+        val jsonString = studentsFile.readText()
+        if (jsonString.isEmpty()) return list
+
+        val jsonArray = JSONArray(jsonString)
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            list.add(
+                Student(
+                    id = obj.getString("id"),
+                    name = obj.getString("name"),
+                    birthday = obj.getString("birthday"),
+                    className = obj.getString("className"),
+                    gender = obj.getString("gender")
+                )
+            )
+        }
+        return list
+    }
+
 }
