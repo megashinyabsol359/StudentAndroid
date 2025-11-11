@@ -19,7 +19,7 @@ class StudentListFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var btnAdd: ImageButton
-    private lateinit var etSearch: AutoCompleteTextView
+    private lateinit var autoCompleteTextView: AutoCompleteTextView
     private lateinit var adapter: StudentAdapter
     private lateinit var studentsFile: File
     private var allStudents = mutableListOf<Student>()
@@ -36,7 +36,7 @@ class StudentListFragment : Fragment() {
 
         recyclerView = view.findViewById(R.id.recyclerView)
         btnAdd = view.findViewById(R.id.btnAdd)
-        etSearch = view.findViewById(R.id.etSearch)
+        autoCompleteTextView = view.findViewById(R.id.autoCompleteTextView)
         studentsFile = File(requireContext().filesDir, "students.json")
 
         adapter = StudentAdapter(mutableListOf()) { student ->
@@ -58,12 +58,16 @@ class StudentListFragment : Fragment() {
 
         loadStudentList()
 
-        // 🔹 Thiết lập AutoComplete gợi ý tên
         val nameList = allStudents.map { it.name }
-        val searchAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, nameList)
-        etSearch.setAdapter(searchAdapter)
+        val searchAdapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_list_item_single_choice,
+            nameList
+        )
+        autoCompleteTextView.setAdapter(searchAdapter)
 
-        etSearch.addTextChangedListener(object : TextWatcher {
+
+        autoCompleteTextView.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 filterStudents(s.toString())
@@ -88,7 +92,6 @@ class StudentListFragment : Fragment() {
         adapter.setStudents(filtered.toMutableList())
     }
 
-    // 🔹 Đọc dữ liệu từ JSON
     private fun readStudentsFromJson(): MutableList<Student> {
         val list = mutableListOf<Student>()
         if (!studentsFile.exists()) return list
@@ -111,5 +114,4 @@ class StudentListFragment : Fragment() {
         }
         return list
     }
-
 }
